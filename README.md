@@ -4,6 +4,8 @@ Raspberry Pi 5 used as a local Time Machine backup server (and, in V2, an OctoPr
 
 Setup of the Samba / Time Machine side started from [Using a Raspberry Pi for Time Machine](NASSetupArticle.pdf) by Oleg Ovechkin. That article is historical. Live fruit settings in [`smb.conf`](smb.conf) supersede it — especially `fruit:time machine max size = 3T`, which is what makes Time Machine thin old snapshots before the 3.6 TB USB disk fills. When backups stop, use the [Time Machine runbook](TIME_MACHINE.md).
 
+Objective was to have a simple small NAS server for local Mac backups using Time Machine.
+
 Shared NAS config templates live at the repo root (`smb.conf`, `samba.service`, `fstab`, `hdparm.conf`, and notes in `history.bash`). Front-panel hardware and UI are versioned below. **Live install path:** [`V2/deploy.py`](V2/deploy.py).
 
 ## Versions
