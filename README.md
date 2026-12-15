@@ -1,42 +1,61 @@
 # pi_nas
 
-## Bare bones Raspberry Pi NAS server
+Raspberry Pi 5 used as a local Time Machine backup server (and, in V2, an OctoPrint host for a Prusa MK3+).
 
-![nas_pi.png](nas_pi.png)
+Setup of the Samba / Time Machine side started from [Using a Raspberry Pi for Time Machine](NASSetupArticle.pdf) by Oleg Ovechkin. That article is historical. Live fruit settings in [`smb.conf`](smb.conf) supersede it — especially `fruit:time machine max size = 3T`, which is what makes Time Machine thin old snapshots before the 3.6 TB USB disk fills. When backups stop, use the [Time Machine runbook](TIME_MACHINE.md).
 
-Objective was to have a simple small NAS server for local backup of my Mac using Time Machine. Setup of the Pi was based almost to the letter on e [Using a Raspberry Pi for Time Machine](NASSetupArticle.pdf) by Oleg Ovechkin.
+Shared NAS config templates live at the repo root (`smb.conf`, `samba.service`, `fstab`, `hdparm.conf`, and notes in `history.bash`). Front-panel hardware and UI are versioned below. **Live install path:** [`V2/deploy.py`](V2/deploy.py).
 
-NOTE: That article, while great, is three years old as of this writing. So don't be shocked if some things behave a bit differently by the time you see this. For example, I'm pretty sure that whole section about `cd /Volumes/boot && touch ssh && cd` is unnecessary.
+## Versions
 
-## Steps
+| Version | Status | What it is |
+|---------|--------|------------|
+| **[V1](V1/)** | Retired / reference | Simple OLED + two-button control board and spacer |
+| **[V2](V2/)** | In progress | OctoPrint + 1.44" TFT + three softkeys + new printed case |
 
-1. Obtain parts. I purchased a Raspberry Pi 5, a PNY 4TB SATA drive, and a Homerun USB3.0 to SATA-III adapter. For the "hat" I used prototype board, headers, buttons, and a 0.91 Inch I2C OLED display that I had laying around.
-2. Set up the Pi. Follow the Ovechkin article referenced above. I copied my `smb.conf`, `samba.service`, `hdparm.conf`, and `fstab` files into this repository just so I could easily reproduce this setup. I also captured some memorable commands from my [shell history](history.bash), but if you follow the article you shouldn't need any of that.
-3. Support the Pi. You can print [NAS Spacer.stl](NAS_Spacer.stl) on a 3D printer so the Pi doesn't bounce around being suspended only by the USB interface. Or if you're not fancy you could use a blob of hot glue.
-4. Enable I2C in the Interfaces section of `sudo raspiconfig`.
-5. Install the [adafruit-circuitpython-ssd1306](https://docs.circuitpython.org/projects/ssd1306/en/latest/) python library so the buttons can talk to the OLED display.
-6. Build the hat. It uses pins 1 through 6 on the Pi header to give you push-button status on SATA drive utilization. I didn't bother etching a circuit board for this, but I included the Eagle [nas_control_v1.brd](nas_control_v1.brd) and [nas_control_v1.sch](nas_control_v1.sch) files for documentation purposes. The signals on Pi pins 1 through 6 are `VCC`, `SDA`, `SCK`, `GP04`, `GND`, and `GP17`:
+### V1 — OLED control board (retired)
 
-![nas_control_brd.png](nas_control_brd.png)
+The original build: a prototype “hat” with a 0.91" I2C OLED and two buttons for disk status and reboot, plus a printed [NAS spacer](V1/NAS_spacer.stl).
 
-Finally, you'll need to write a python script such as [disk_status.py](disk_status.py) to listen for push buttons. Set up the script to restart every time the Pi boots by putting the following into your crontab:
+If you want the simpler design, see **[V1/README.md](V1/README.md)** for parts, Eagle files, and `disk_status.py`. Those files remain in the repo for reference but are not the active path forward.
+
+### V2 — TFT panel + OctoPrint (current)
+
+V2 keeps the Time Machine NAS role and adds:
+
+- **OctoPrint** on the same Pi 5 (USB to the Prusa MK3+)
+- **1.44" SPI TFT** (ST7735) with three momentary **softkeys** under the screen
+- A **new 3D-printed case** (still to come) for the Pi, drive, display, and buttons
+- A softkey UI: home screen with printer + disk icons (animated when active), detail status screens, idle timeout back to home
+
+Hardware bring-up: [V2/tft_button_test.py](V2/tft_button_test.py). Panel + NAS deploy: [V2/deploy.py](V2/deploy.py) / [V2/prusa-monitor.py](V2/prusa-monitor.py).
+
+## Quick start (NAS / Time Machine + panel)
+
+1. Flash 64-bit Raspberry Pi OS on a Pi 5; set hostname (e.g. `prusa`) and SSH.
+2. Plug in the existing USB drive labeled **`backups`**. **Do not reformat** it.
+3. From this repo on your laptop:
 
 ```bash
-@reboot /home/pi/disk_status.py &
+python3 V2/deploy.py           # idempotent NAS + panel; restarts prusa-monitor
+python3 V2/deploy.py --reboot  # same, then reboot the Pi
 ```
 
-In my case the button on the left causes the OLED display to cycle through some disk drive status strings:
+4. On first run, set the Samba password for user **`keeper`** when prompted.
+5. On your Mac: Time Machine → connect to `prusa.local`, share **`backups`**, user **`keeper`**.
 
-```python
-oledPrint(f"{total_tb:.2f} TB total")
-oledPrint(f"{used_tb:.2f} TB used")
-oledPrint(f"{free_tb:.2f} TB free")
-oledPrint(f"{percent_used:.1f}% used")
-```
+Config templates (`smb.conf`, Avahi `samba.service`, `hdparm.conf`) are installed by deploy from the repo root. Only the `LABEL=backups` fstab line is appended — the whole system fstab is never replaced.
 
-and the button on the right resets the Pi:
+## Time Machine
 
-```python
-oledPrint("Rebooting...")
-os.system("sudo reboot")
-```
+| | |
+| --- | --- |
+| Host | `prusa.local` / `prusa` |
+| Share | `backups` |
+| User | `keeper` |
+| Path on the Pi | `/mnt/backups/backups` |
+| Advertised cap | **3 TB** (`fruit:time machine max size = 3T` in [`smb.conf`](smb.conf)) |
+
+The USB disk is about 3.6 TB. The 3 TB cap leaves ext4 headroom and is what tells Time Machine to delete old snapshots before the filesystem is exhausted. A new sparsebundle must be created after this setting changes; an existing 16 TB image will not shrink.
+
+The Pi and Mac both use WiFi. A reboot mid-copy is enough for Time Machine to mark a new backup unfit even with terabytes free. Diagnose and reset steps: [TIME_MACHINE.md](TIME_MACHINE.md).

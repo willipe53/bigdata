@@ -1,0 +1,16 @@
+[Unit]
+Description=Prusa Pi TFT panel monitor
+After=multi-user.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/prusa-monitor
+ExecStart=/opt/prusa-monitor/venv/bin/python prusa-monitor.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

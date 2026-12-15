@@ -1,0 +1,19 @@
+[Unit]
+Description=OctoPrint
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=willipe
+Group=willipe
+SupplementaryGroups=dialout
+WorkingDirectory=/home/willipe
+ExecStart=/home/willipe/oprint/bin/octoprint serve --host=127.0.0.1 --port=5000
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

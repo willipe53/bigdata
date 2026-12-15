@@ -1,0 +1,4 @@
+pillow
+adafruit-blinka
+adafruit-circuitpython-rgb-display
+psutil
