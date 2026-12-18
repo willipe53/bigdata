@@ -30,11 +30,7 @@ Keep the Restic repository passphrases and `rest-server` HTTP passwords on the p
 
 ## Step 2: Pull the `restic` Binary from `BIGDATA` (~1 min)
 
-`BIGDATA` stores pre-downloaded static macOS `restic` binaries under `/tank/tools/` (also exported read-only over SMB at `smb://BIGDATA.local/tools`) so restores work with zero internet access.
-
-Pick **Option A (SSH/SCP)** or **Option B (Finder SMB)** on the new Mac:
-
-### Option A: Copy via `scp` (Terminal)
+`BIGDATA` stores pre-downloaded static macOS `restic` binaries under `/tank/tools/`. Copy one with `scp`. There is no SMB share for that directory.
 
 ```bash
 ARCH=$(uname -m)
@@ -45,18 +41,6 @@ else
 fi
 
 scp "willipe@BIGDATA.local:/tank/tools/${BIN}" /tmp/restic
-chmod +x /tmp/restic
-xattr -dr com.apple.quarantine /tmp/restic 2>/dev/null || true
-sudo install -m 0755 /tmp/restic /usr/local/bin/restic
-restic version
-```
-
-### Option B: Copy via Finder SMB (no SSH key needed)
-
-1. In Finder, press **Cmd+K**, connect to `smb://BIGDATA.local/tools`.
-2. Copy `restic_darwin_arm64` (Apple Silicon) or `restic_darwin_amd64` (Intel) to `/tmp/restic`, then install it in Terminal:
-
-```bash
 chmod +x /tmp/restic
 xattr -dr com.apple.quarantine /tmp/restic 2>/dev/null || true
 sudo install -m 0755 /tmp/restic /usr/local/bin/restic
@@ -177,5 +161,5 @@ rm -rf /tmp/restore
 
 ## Offline / No-Internet Notes (UC3)
 
-- If internet and iCloud are unavailable, skip Apple Account sign-in in Step 1, pull `restic` via Step 2, and restore files from `BIGDATA` over LAN.
-- Full-resolution cloud photos, mirrored cloud drives, and local Maildir email archives are also directly readable without `restic` via `smb://BIGDATA.local/cloud` (read-only).
+- If internet and iCloud are unavailable, skip Apple Account sign-in in Step 1, pull `restic` via Step 2, and restore files from `BIGDATA` over the LAN.
+- Cloud photos, mirrored drives, and Maildir mail are not on BIGDATA yet. There is no `cloud` SMB share.

@@ -1,45 +1,38 @@
-# V2 — TFT panel + OctoPrint (in progress)
+# prusa
 
-V2 turns the Pi 5 into a dual-purpose **Time Machine NAS** and **OctoPrint** server, with a front panel based on a 1.44" SPI TFT and three softkeys.
+Pi 5 running OctoPrint and a front panel. The panel is a 1.44" SPI TFT and three softkeys.
 
-The older OLED hat and spacer are in [V1](../V1/) (retired). NAS config templates remain at the [repo root](../) (`smb.conf`, `samba.service`, `hdparm.conf`); [deploy.py](deploy.py) installs them.
+The retired OLED hat and the retired Time Machine share are in [archive/RETIRED.md](../archive/RETIRED.md).
 
-## Planned / in progress
+## On the machine
 
-- [x] Protoboard: ST7735 1.44" TFT + three momentary softkeys + pin header
-- [x] Bring-up script: [tft_button_test.py](tft_button_test.py) (hardware only; not deployed)
-- [x] Long-running UI: [prusa-monitor.py](prusa-monitor.py) — Backup | Reset | 3D Print
-- [x] Deploy + systemd: [deploy.py](deploy.py), [prusa-monitor.service](prusa-monitor.service)
-- [x] Time Machine NAS via deploy (existing `LABEL=backups` USB drive)
-- [x] OctoPrint installed (`~/oprint`, `octoprint.service`) — connect printer USB when idle
-- [x] Home icon animations (RAID LED flicker / printer frame accent) + softkey flash + 5 min backlight idle
-- [ ] Full 3D Print detail screen (temps / ETA)
-- [ ] Custom 3D-printed case
+- Protoboard: ST7735 1.44" TFT, three momentary softkeys, pin header
+- Bring-up script: [tft_button_test.py](tft_button_test.py) (hardware only; not deployed)
+- Long-running UI: [prusa-monitor.py](prusa-monitor.py) — Backup | Reset | 3D Print
+- Deploy and systemd: [deploy.py](deploy.py), [prusa-monitor.service](prusa-monitor.service)
+- OctoPrint installed (`~/oprint`, `octoprint.service`). Connect the printer USB when the printer is idle
+- Home icon animations, softkey flash, and a 5 minute backlight idle
+- Full 3D Print detail screen (temps / ETA) is not built
+- Custom 3D-printed case is not built
 
-## Deploy to `prusa`
+## Deploy
 
-From this directory on your laptop (SSH to `willipe@prusa` required). **Idempotent** — safe to re-run; does not reformat the disk or reset an existing Samba password.
+From this directory on the operator Mac. SSH to `willipe@prusa` is required. Re-running is safe.
 
 ```bash
-python3 deploy.py           # NAS + panel; always restarts prusa-monitor; no reboot
+python3 deploy.py           # panel; restarts prusa-monitor
 python3 deploy.py --reboot  # same, then reboot the Pi
 ```
 
-Deploy will:
-
-1. Mount `LABEL=backups` at `/mnt/backups` (append fstab line if missing)
-2. Ensure user `keeper`, share path `/mnt/backups/backups`, Samba + Avahi Time Machine configs
-3. Prompt for `smbpasswd` **only** if Samba user `keeper` is missing
-4. Install/refresh `prusa-monitor` and **always** `systemctl restart prusa-monitor`
+Deploy installs `python3-lgpio`, refreshes `prusa-monitor`, and restarts that service. It does not install the Time Machine share.
 
 ```bash
 ssh willipe@prusa
-findmnt /mnt/backups
-systemctl is-active smbd avahi-daemon prusa-monitor
+systemctl is-active prusa-monitor
 journalctl -u prusa-monitor -f
 ```
 
-SPI must already be enabled (`raspi-config` → Interface Options → SPI). Deploy installs `python3-lgpio` and uses a venv with `--system-site-packages` (required for Blinka on Pi 5).
+SPI must already be enabled (`raspi-config` → Interface Options → SPI). The venv uses `--system-site-packages` (required for Blinka on Pi 5).
 
 ## OctoPrint
 
@@ -53,19 +46,6 @@ Installed under `/home/willipe/oprint`, run by `octoprint.service` on **127.0.0.
 sudo systemctl status octoprint nginx
 journalctl -u octoprint -f
 ```
-
-## Time Machine (Mac)
-
-- Host: `prusa.local` (or `prusa`)
-- Share: `backups`
-- User: `keeper` (Samba password set on first deploy)
-- Advertised size: **3 TB** (`fruit:time machine max size` in [`../smb.conf`](../smb.conf)), not the full 3.6 TB USB disk
-
-In **System Settings → General → Time Machine**, add the disk / connect to the server and select the `backups` share. If you previously used hostname `nas`, select the new destination.
-
-Changing Samba does **not** resize an existing sparsebundle. A 16 TB image (the old default) will keep growing until ext4 fills and Time Machine fails; replace that image rather than hoping it will thin.
-
-The Pi and Mac both use WiFi. A first backup that gets interrupted (panel reboot mid-copy, USB adapter sleep) leaves a `.incomplete` bundle with `VerificationState=2` and you have to start over even though the disk is not full. Full diagnosis and reset: [TIME_MACHINE.md](../TIME_MACHINE.md).
 
 ## Display + softkey wiring
 

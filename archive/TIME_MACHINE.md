@@ -1,8 +1,8 @@
 # Time Machine on prusa
 
-Operational runbook for the Raspberry Pi 5 Time Machine share. First-time install is still [`V2/deploy.py`](V2/deploy.py). This file is what to read when backups stop.
+Operational runbook for the Raspberry Pi 5 Time Machine share. The share is retired. `prusa/deploy.py` no longer installs it. This file is the record of how the share worked.
 
-The Ovechkin PDF in the repo is historical. Live fruit settings in [`smb.conf`](smb.conf) supersede it.
+The Ovechkin PDF in this directory is historical. Fruit settings in [`smb.conf`](smb.conf) were what the share used.
 
 ## Destination
 
@@ -143,11 +143,9 @@ Wipes Time Machine history. Use when the image is marked failed **and** there is
    df -h /mnt/backups    # should show most of the 3.6T free
    ```
 
-3. Confirm Samba still has the 3 TB cap (`testparm -s`). If you changed [`smb.conf`](smb.conf) in git, deploy or copy it and reload:
+3. Confirm Samba still has the 3 TB cap (`testparm -s`). `prusa/deploy.py` no longer installs this share. If [`smb.conf`](smb.conf) changed, copy it and reload:
 
    ```bash
-   python3 V2/deploy.py
-   # or:
    scp smb.conf willipe@prusa:/tmp/smb.conf
    ssh willipe@prusa 'sudo cp /tmp/smb.conf /etc/samba/smb.conf && sudo systemctl reload smbd'
    ```

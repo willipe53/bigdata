@@ -1,7 +1,7 @@
 # DON'T RUN THIS FILE
 # DOCUMENTATION PURPOSES ONLY
-# Live install for prusa: python3 V2/deploy.py  (idempotent NAS + panel)
-# Time Machine ops, thinning, and reset: TIME_MACHINE.md  (this file is first-install scratch only)
+# The Time Machine share is retired. prusa/deploy.py no longer installs it.
+# How the share worked: TIME_MACHINE.md in this directory.
 exit 1
 
 sudo raspi-config

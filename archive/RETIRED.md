@@ -1,15 +1,32 @@
-# V1 — OLED NAS control board (retired)
+# Retired
+
+The OLED control board and the Time Machine share are not the live path. The live Pi is [prusa/PRUSA.md](../prusa/PRUSA.md). Mac backups are [bigdata/BIGDATA.md](../bigdata/BIGDATA.md).
+
+## Time Machine share
+
+The share ran on `prusa` from the USB disk labeled `backups`. `prusa/deploy.py` no longer installs it. How the share worked is [TIME_MACHINE.md](TIME_MACHINE.md).
+
+Files from that setup, in this directory:
+
+- `smb.conf`
+- `samba.service`
+- `hdparm.conf`
+- `wifi-powersave-off.conf`
+- `tm_leftover_cleanup.py`
+- `fstab` (a full old Pi fstab)
+- `history.bash` (first-install scratch; the file says not to run it)
+- `NASSetupArticle.pdf` (the superseded article)
+
+## OLED control board
 
 ![nas_pi.png](nas_pi.png)
 
-This is the original front-panel design: a small prototype board with a 0.91" I2C OLED and two push buttons. It is **retired** in favor of [V2](../V2/) (TFT + softkeys + OctoPrint). The files here remain for anyone who wants the simpler build.
-
-Shared Time Machine / Samba setup is still documented in the [root README](../README.md) and config files at the repo root.
+The original front panel: a prototype board with a 0.91" I2C OLED and two push buttons.
 
 ## Steps
 
 1. Obtain parts. Raspberry Pi 5, a SATA drive + USB3 adapter, prototype board, headers, buttons, and a 0.91" I2C OLED.
-2. Set up the Pi / NAS using the Ovechkin article and the root `smb.conf`, `samba.service`, `hdparm.conf`, and `fstab` files. See also [`history.bash`](../history.bash).
+2. The Samba and disk files for that setup are in this directory: `smb.conf`, `samba.service`, `hdparm.conf`, and `fstab`. See also [history.bash](history.bash). They are not the live install.
 3. Support the Pi. Print [NAS_spacer.stl](NAS_spacer.stl) so the Pi is not suspended only by the USB cable — or use hot glue.
 4. Enable I2C in `sudo raspi-config` → Interface Options.
 5. Install [adafruit-circuitpython-ssd1306](https://docs.circuitpython.org/projects/ssd1306/en/latest/).
