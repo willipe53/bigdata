@@ -15,7 +15,7 @@ import quiet  # noqa: E402
 
 
 class QuietTests(unittest.TestCase):
-    def test_resolve_scratch_follows_wwn(self) -> None:
+    def test_resolve_spinner_follows_wwn(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
             by_id = root / "by-id"
@@ -25,7 +25,7 @@ class QuietTests(unittest.TestCase):
             model.mkdir(parents=True)
             (model / "model").write_text("HGST HUS726040ALE614\n")
             os.symlink("../../sda", by_id / quiet.WWN)
-            kernel, name = quiet.resolve_scratch(by_id, sys_block)
+            kernel, name = quiet.resolve_spinner(by_id, sys_block)
             self.assertEqual(kernel, "sda")
             self.assertEqual(name, "HGST HUS726040ALE614")
 
@@ -85,6 +85,7 @@ class QuietTests(unittest.TestCase):
         self.assertIn("  CPU Fan  854 rpm\n", report)
         self.assertIn("  System Fan #2  739 rpm\n", report)
         self.assertNotIn("Pump Fan", report)
+        self.assertIn("Spinner\n", report)
         self.assertIn(f"  HGST HUS726040ALE614  sda  {quiet.WWN}\n", report)
         self.assertIn("  before: active/idle\n", report)
         self.assertIn("  after: standby\n", report)
@@ -101,7 +102,7 @@ class QuietTests(unittest.TestCase):
             "USER PID ACCESS COMMAND\nwillipe 1 .. bash",
         )
         self.assertIn("  fan driver is not loaded\n", report)
-        self.assertIn("  scratch stayed active\n", report)
+        self.assertIn("  spinner stayed active\n", report)
         self.assertIn("willipe 1 .. bash", report)
 
 

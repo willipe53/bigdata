@@ -30,7 +30,7 @@ Keep the Restic repository passphrases and `rest-server` HTTP passwords on the p
 
 ## Step 2: Pull the `restic` Binary from `BIGDATA` (~1 min)
 
-`BIGDATA` stores pre-downloaded static macOS `restic` binaries under `/tank/tools/`. Copy one with `scp`. There is no SMB share for that directory.
+`BIGDATA` stores pre-downloaded static macOS `restic` binaries under `/tank/tools/`. That directory is on the `tank` share. Copy one with `scp`.
 
 ```bash
 ARCH=$(uname -m)

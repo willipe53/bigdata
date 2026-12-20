@@ -1,0 +1,3 @@
+# Let willipe run hdparm on the spinner disk without sudo.
+# Identify the disk by WWN, not by kernel name.
+SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ENV{ID_WWN}=="0x5000cca25cd2be96", OWNER="willipe", MODE="0660"

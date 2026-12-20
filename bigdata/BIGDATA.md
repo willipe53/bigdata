@@ -1,5 +1,60 @@
 # BIGDATA
 
+## Routine Commands
+
+Remote desktop: connect a Remote Desktop client to `bigdata` port 3389 as `willipe`. `xrdp` is enabled and starts the GNOME session.
+
+SSH from the operator Mac:
+
+```bash
+ssh willipe@bigdata
+```
+
+From the repo root, the deploy script opens the same shell:
+
+```bash
+./bigdata/deploy-bigdata.py --ssh
+```
+
+Configuration changes and new task scripts are written in this repo, then installed with `./bigdata/deploy-bigdata.py`. That script is idempotent.
+
+Disk status, on BIGDATA. The command is `usage`, which runs `/home/willipe/usage.py`. It prints boot (`/`), `tank`, and each disk mounted under `/mnt`, including `scratch` and `spinner`.
+
+```bash
+usage
+```
+
+Disk and backup status, on BIGDATA. The command is `status`, which runs `/home/willipe/usage.py --status`. It prints the `usage` table, then one line per Mac restic repository: hostname, last successful snapshot, size, time, age, and whether a lock is held. `willipe` can read the repositories. The restic password files are in `~/.config/restic/`.
+
+```bash
+status
+```
+
+Samba shares for `willipe` are `scratch` (`/mnt/scratch`), `spinner` (`/mnt/spinner`), `boot` (`/`), and `tank` (`/tank`). From the Mac: `smb://willipe@bigdata/scratch`, `smb://willipe@bigdata/spinner`, `smb://willipe@bigdata/boot`, and `smb://willipe@bigdata/tank`.
+
+GNOME Files places for `willipe` are Home, Desktop, Root (`/`), Scratch (`/mnt/scratch`), and Tank (`/tank`). `./bigdata/deploy-bigdata.py` installs [gtk-bookmarks](gtk-bookmarks) to `~/.config/gtk-3.0/bookmarks`, [user-dirs.dirs](user-dirs.dirs), and [user-dirs.conf](user-dirs.conf). Documents, Downloads, Music, Pictures, Videos, Templates, and Public are `$HOME`, so they are not places. `enabled=False` keeps a login from recreating those directories. Desktop stays `$HOME/Desktop`.
+
+`nautilus -q` quits Files. The next start reads the places again.
+
+```bash
+nautilus -q
+```
+
+The optical drive is `/dev/sr0`. Mount it by hand at `/media/cdrom0`:
+
+```bash
+mount /media/cdrom0
+eject /dev/sr0
+```
+
+`quiet` spins the spinner disk down. A read under `/mnt/spinner` spins it up. `quiet` runs `/home/willipe/quiet.py`. The spinner disk node is owned by `willipe` through [spinner.rules](spinner.rules), and `/usr/sbin/hdparm` has `cap_sys_rawio`, so `quiet` does not use sudo. Spinner stays mounted and quiet by default. Use `/mnt/spinner` or the `spinner` share when a task needs more swing space than scratch and tank can hold.
+
+```bash
+quiet
+```
+
+Local mail is delivered to `willipe`. `restic-snapshot-age.timer` mails only when a repository has no snapshot or the newest one is older than 48 hours. A current pair of repositories produces no mail. Outbound mail is not set up.
+
 Rebuild record for the Debian tower that holds the ZFS mirror. This file is the configuration and the order of steps. The files themselves are on the disks. SSH passwords, WiFi passwords, Restic passphrases, and UPS monitor passwords are not written here.
 
 Recorded 17 Dec 2026 from the running machine. `MAC_RESTORE.md` is the Mac restore procedure. It describes `rest-server` and SMB shares that are not running yet.
@@ -15,24 +70,25 @@ Recorded 17 Dec 2026 from the running machine. `MAC_RESTORE.md` is the Mac resto
 - ZFS event mail is not turned on. `ZED_EMAIL_ADDR` is `root`. `ZED_EMAIL_PROG` is still commented. Local mail works: Exim is local-only, and `root` in `/etc/aliases` is `willipe`.
 - The monthly scrub timer and the capacity mail timer are not installed.
 - `nut` is installed and not configured. The APC was not on USB when that was last checked (`lsusb -d 051d:` printed nothing).
-- Docker is installed and has no containers. Samba is running. Its shares still point at `/mnt/raid`, which is not mounted.
-- `rest-server`, Backrest, the cloud pull jobs, the Google Drive document master, optical ripping tools, and the cold copy are not built.
+- Docker is installed and has no containers. Samba is running. The shares are `scratch`, `spinner`, `boot`, and `tank`.
+- The cloud pull jobs, the Google Drive copy of tank, optical ripping tools, and the cold copy are not built. Mac Restic backups are running.
 
 ## Hardware
 
-| | |
-| --- | --- |
-| Board | MSI MAG B760 TOMAHAWK WIFI DDR4, model `MS-7D96`, BIOS `1.20` |
-| CPU | Intel Core i5-12600K |
-| RAM | 32 GB (31 GiB visible) |
-| Boot SSD | PNY `SSD2SC480G1CS1754D117-533`, serial `PNY45150000934861420`, by-id `ata-SSD2SC480G1CS1754D117-533_PNY45150000934861420` |
-| Scratch HDD | HGST `HUS726040ALE614` 4 TB, serial `K3HA791L`, WWN `wwn-0x5000cca25cd2be96` |
-| Mirror member 0 | Samsung SSD 990 PRO 4TB, serial `S7KGNT0L402631P`, by-id `nvme-Samsung_SSD_990_PRO_4TB_S7KGNT0L402631P`, firmware `8B2QJXD7` |
-| Mirror member 1 | WD_BLACK SN7100 4TB, serial `25384G805782`, by-id `nvme-WD_BLACK_SN7100_4TB_25384G805782`, firmware `7613H0WD` |
-| Optical | PIONEER BD-RW BDR-212V, `/dev/sr0` |
-| Ethernet | `enp3s0`, MAC `04:7c:16:89:fe:b0`. On this date the link had no carrier. |
-| WiFi | `wlo1`, MAC `98:59:7a:b8:ae:16`, NetworkManager connection `Williams`, address `192.168.50.19/24` on this date |
-| UPS | APC Smart-UPS C 1000 with SmartConnect (`SMC1000C`). Three data jacks: USB-A for local monitoring, RJ50 serial, and the SmartConnect Ethernet jack marked NETWORK. Local `nut` uses the USB-A jack. |
+|                 |                                                                                                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Board           | MSI MAG B760 TOMAHAWK WIFI DDR4, model `MS-7D96`, BIOS `1.20`                                                                                                                                       |
+| CPU             | Intel Core i5-12600K                                                                                                                                                                                |
+| RAM             | 32 GB (31 GiB visible)                                                                                                                                                                              |
+| Boot SSD        | PNY `SSD2SC480G1CS1754D117-533`, serial `PNY45150000934861420`, by-id `ata-SSD2SC480G1CS1754D117-533_PNY45150000934861420`                                                                          |
+| Scratch SSD     | PNY CS900 4TB SSD, serial `PNY2508250221010004A`, by-id `ata-PNY_CS900_4TB_SSD_PNY2508250221010004A`                                                                                                |
+| Spinner HDD     | HGST `HUS726040ALE614` 4 TB, serial `K3HA791L`, WWN `wwn-0x5000cca25cd2be96`                                                                                                                        |
+| Mirror member 0 | Samsung SSD 990 PRO 4TB, serial `S7KGNT0L402631P`, by-id `nvme-Samsung_SSD_990_PRO_4TB_S7KGNT0L402631P`, firmware `8B2QJXD7`                                                                        |
+| Mirror member 1 | WD_BLACK SN7100 4TB, serial `25384G805782`, by-id `nvme-WD_BLACK_SN7100_4TB_25384G805782`, firmware `7613H0WD`                                                                                      |
+| Optical         | PIONEER BD-RW BDR-212V, `/dev/sr0`                                                                                                                                                                  |
+| Ethernet        | `enp3s0`, MAC `04:7c:16:89:fe:b0`. On this date the link had no carrier.                                                                                                                            |
+| WiFi            | `wlo1`, MAC `98:59:7a:b8:ae:16`, NetworkManager connection `Williams`, address `192.168.50.19/24` on this date                                                                                      |
+| UPS             | APC Smart-UPS C 1000 with SmartConnect (`SMC1000C`). Three data jacks: USB-A for local monitoring, RJ50 serial, and the SmartConnect Ethernet jack marked NETWORK. Local `nut` uses the USB-A jack. |
 
 The two NVMe drives sit in `M2_1` and `M2_2`. Both are 4000787030016 bytes. The `*_1` by-id links are the same namespace a second time. Do not give those links to `zpool`.
 
@@ -48,7 +104,7 @@ BIOS settings that have to stay this way for ZFS:
 
 Read `zpool import` before creating anything.
 
-**Boot disk replaced, NVMe disks intact.** Install Debian on the PNY SSD only. Do not partition the NVMe disks or the HGST. After ZFS is installed, `sudo zpool import` should list `tank`. Import it. Mount scratch from the fstab line below. Then apply the health files in this document. The archive is already on the pool.
+**Boot disk replaced, NVMe disks intact.** Install Debian on the 480G PNY SSD only. Do not partition the NVMe disks, the CS900, or the HGST. After ZFS is installed, `sudo zpool import` should list `tank`. Import it. Mount scratch and spinner from the fstab lines below. Then apply the health files in this document. The archive is already on the pool.
 
 **One NVMe replaced.** Boot as usual. `zpool status` shows the missing member. Attach the new blank disk and replace the missing by-id with the new by-id:
 
@@ -63,19 +119,19 @@ Leave the resilver alone until `scan:` says it finished with 0 errors.
 
 **Both NVMe disks blank, scratch intact.** Create the pool with the command in [Create the pool](#create-the-pool). Copy the three archive directories from scratch. `iTunes` (the 793G directory), `movies` (1.2T), and `bird` exist only on scratch.
 
-**Pool and scratch both gone.** This file cannot bring the bytes back. There is no cold copy yet. `prusa` still has the Time Machine disk, and that disk is not a copy of `tank`.
+**Pool and scratch both gone.** This file cannot bring the bytes back. There is no cold copy yet. Spinner is overflow space, not a copy of `tank`.
 
 ## Debian on the boot SSD
 
 The installer originally called this disk `sda`. It is `sdb` now. Identify it by the PNY model, not by `sda` or `sdb`.
 
-| Partition | Size | Filesystem | UUID | Mount |
-| --- | --- | --- | --- | --- |
-| 1 | 512M | vfat | `D198-3657` | `/boot/efi` |
-| 2 | 445.7G | ext4 | `b3060ce3-22df-4476-918d-59db6b1be13a` | `/` |
-| 3 | 977M | swap | `10a4ae7e-021c-47b4-915d-fb38efcf48a5` | swap |
+| Partition | Size   | Filesystem | UUID                                   | Mount       |
+| --------- | ------ | ---------- | -------------------------------------- | ----------- |
+| 1         | 512M   | vfat       | `D198-3657`                            | `/boot/efi` |
+| 2         | 445.7G | ext4       | `b3060ce3-22df-4476-918d-59db6b1be13a` | `/`         |
+| 3         | 977M   | swap       | `10a4ae7e-021c-47b4-915d-fb38efcf48a5` | swap        |
 
-A fresh install gets new UUIDs. Keep the same three partitions on the PNY SSD. The HGST is one ext4 partition, label `scratch`, UUID `239623c8-bdca-404a-9bf8-79e98af3b1c0`, mounted by WWN so the port can change.
+A fresh install gets new UUIDs. Keep the same three partitions on the 480G PNY SSD. Scratch is the CS900, one ext4 partition, label `scratch`, mounted by by-id so the port can change. The HGST is one ext4 partition, label `spinner`, UUID `239623c8-bdca-404a-9bf8-79e98af3b1c0`, mounted by WWN so the port can change.
 
 `/etc/fstab` entries that matter:
 
@@ -85,12 +141,13 @@ UUID=D198-3657  /boot/efi       vfat    umask=0077      0       1
 UUID=10a4ae7e-021c-47b4-915d-fb38efcf48a5 none            swap    sw              0       0
 /dev/sr0        /media/cdrom0   udf,iso9660 user,noauto     0       0
 # /dev/disk/by-uuid/955468d8-93e1-4c74-b8aa-1126bc8a96df /mnt/raid auto nosuid,nodev,nofail,x-gvfs-show 0 0
-/dev/disk/by-id/wwn-0x5000cca25cd2be96-part1 /mnt/scratch auto nosuid,nodev,nofail,x-gvfs-show 0 0
+/dev/disk/by-id/ata-PNY_CS900_4TB_SSD_PNY2508250221010004A-part1 /mnt/scratch auto nosuid,nodev,nofail,x-gvfs-show 0 0
+/dev/disk/by-id/wwn-0x5000cca25cd2be96-part1 /mnt/spinner auto nosuid,nodev,nofail,x-gvfs-show 0 0
 ```
 
-The commented UUID is the old `md0` of the two WD Reds. Those disks are destroyed. Do not assemble an array. On a new install, omit the `/mnt/raid` line and add the scratch line.
+The commented UUID is the old `md0` of the two WD Reds. Those disks are destroyed. Do not assemble an array. On a new install, omit the `/mnt/raid` line and add the scratch and spinner lines.
 
-`/etc/hdparm.conf` spins the scratch disk down after it has been idle. The active lines are:
+`/etc/hdparm.conf` spins the spinner disk down after it has been idle. The active lines are:
 
 ```
 quiet
@@ -101,7 +158,7 @@ quiet
 }
 ```
 
-The manual command is `quiet`, which runs `/home/willipe/quiet.py`. That script names the scratch disk by `wwn-0x5000cca25cd2be96`, prints the chassis fan speeds, and runs `hdparm -y` on that WWN. `sdb` is the PNY boot SSD. Do not pass `sda` or `sdb` to `hdparm`.
+The manual command is `quiet`, which runs `/home/willipe/quiet.py`. That script names the spinner disk by `wwn-0x5000cca25cd2be96`, prints the chassis fan speeds, and runs `hdparm -y` on that WWN. Identify disks by model and by-id. Do not pass a kernel name such as `sda` or `sdb` to `hdparm`. `./bigdata/deploy-bigdata.py` installs [spinner.rules](spinner.rules) so that disk node is owned by `willipe`.
 
 `./bigdata/deploy-bigdata.py` installs `/home/willipe/quiet.py` and the `quiet` alias. Re-running it is safe. It installs `dkms`, the running kernel's `linux-headers` package, `git`, `build-essential`, `psmisc`, and `hdparm`. It installs the Fred78290 `nct6687d` DKMS package, whose kernel module is `nct6687`, and blacklists the in-kernel `nct6683` driver so the two do not both claim the board's fan controller.
 
@@ -142,7 +199,7 @@ sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plu
 sudo usermod -aG docker willipe
 ```
 
-Versions that match this record: `zfs-2.1.11-1+deb12u1` for both the module and the utils, `sanoid` `2.1.0-1.1`, `nut` `2.8.0-7`, `smartmontools` `7.3-1+b1`, `samba` `2:4.17.12+dfsg-0+deb12u4`. `zpool --version` must show the same version for `zfs` and `zfs-kmod`.
+Versions that match this record: `zfs-2.1.11-1+deb12u1` for both the module and the utils, `sanoid` `2.1.0-1.1`, `nut` `2.8.0-7`, `smartmontools` `7.3-1+b1`, `samba` `2:4.17.12+dfsg-0+deb12u4`. `zpool --version` must show the same version for `zfs` and `zfs-kmod`
 
 Mask sleep so a closed lid or an idle timer cannot power the mirror off:
 
@@ -229,19 +286,19 @@ There is no `-f`. If create complains that a disk has a signature, stop.
 
 `tank` is the pool name. Every dataset path starts with it. Restic does not require that name. The backup directories are `/tank/backups/willipe` and `/tank/backups/jen`.
 
-| Dataset | Quota or reservation | recordsize | Owner | Role |
-| --- | --- | --- | --- | --- |
-| `tank/backups/willipe` | 1000G | 1M | root:root, mode 750 | Pete's Restic repo. No ZFS snapshots. |
-| `tank/backups/jen` | 400G | 1M | root:root, mode 750 | Jen's Restic repo. No ZFS snapshots. |
-| `tank/tools` | none | 128K | willipe:willipe | Static Mac `restic` binaries `restic_darwin_arm64` and `restic_darwin_amd64`. |
-| `tank/archive` | none | 1M | willipe:willipe | Family copy from scratch. |
-| `tank/archive/gdrive-master` | none | 1M | willipe:willipe | Google Drive document master. Empty. |
-| `tank/cloud/icloud_photos_you` | 400G | 1M | willipe:willipe | Empty. |
-| `tank/cloud/icloud_photos_wife` | 250G | 1M | willipe:willipe | Empty. |
-| `tank/cloud/drives` | 150G | 1M | willipe:willipe | Dropbox and OneDrive. Empty. |
-| `tank/cloud/email` | 40G | 128K | willipe:willipe | Maildir. Empty. |
-| `tank/media/optical` | 400G | 1M | willipe:willipe | Disc rips. Empty. |
-| `tank/reserved` | 100G refreservation, canmount off | 128K | root | Unmounted spacer so a full pool can still delete data and prune. |
+| Dataset                         | Quota or reservation              | recordsize | Owner               | Role                                                                          |
+| ------------------------------- | --------------------------------- | ---------- | ------------------- | ----------------------------------------------------------------------------- |
+| `tank/backups/willipe`          | 1000G                             | 1M         | root:root, mode 750 | Pete's Restic repo. No ZFS snapshots.                                         |
+| `tank/backups/jen`              | 400G                              | 1M         | root:root, mode 750 | Jen's Restic repo. No ZFS snapshots.                                          |
+| `tank/tools`                    | none                              | 128K       | willipe:willipe     | Static Mac `restic` binaries `restic_darwin_arm64` and `restic_darwin_amd64`. |
+| `tank/archive`                  | none                              | 1M         | willipe:willipe     | Family copy from scratch.                                                     |
+| `tank/archive/gdrive-master`    | none                              | 1M         | willipe:willipe     | Checked local copy of the Drive set. Empty.                                   |
+| `tank/cloud/icloud_photos_you`  | 400G                              | 1M         | willipe:willipe     | Empty.                                                                        |
+| `tank/cloud/icloud_photos_wife` | 250G                              | 1M         | willipe:willipe     | Empty.                                                                        |
+| `tank/cloud/drives`             | 150G                              | 1M         | willipe:willipe     | Unused. Empty.                                                                |
+| `tank/cloud/email`              | 40G                               | 128K       | willipe:willipe     | Maildir. Empty.                                                               |
+| `tank/media/optical`            | 400G                              | 1M         | willipe:willipe     | Disc rips. Empty.                                                             |
+| `tank/reserved`                 | 100G refreservation, canmount off | 128K       | root                | Unmounted spacer so a full pool can still delete data and prune.              |
 
 `zfs list` shows `mountpoint` `/tank/reserved` even though `canmount` is `off` and the dataset is not mounted. The mountpoint column is the property, not a mounted filesystem. Pool size is 3.62T. Parent `available` is lower than that by the 100G reservation plus ZFS slop.
 
@@ -251,11 +308,11 @@ Quotas include snapshots. Do not snapshot `tank/backups`. A snapshot there would
 
 Copied from `/mnt/scratch/from_raid/` onto `/tank/archive/`:
 
-| Directory | Scratch `du` | File count, both sides |
-| --- | --- | --- |
-| `Video Projects` | 525G | 1900 |
-| `Jen Files` | 170G | 119655 |
-| `iTunes Media` | 60G | 67084 |
+| Directory        | Scratch `du` | File count, both sides |
+| ---------------- | ------------ | ---------------------- |
+| `Video Projects` | 525G         | 1900                   |
+| `Jen Files`      | 170G         | 119655                 |
+| `iTunes Media`   | 60G          | 67084                  |
 
 `du` on the pool reports allocated space after lz4, so the pool copies read smaller (517G, 134G, 60G) while `zfs list` shows `tank/archive` at about 709G used. Compare with file counts, `du --apparent-size`, or the dry-run below. Equal `du` numbers are not the check.
 
@@ -361,6 +418,7 @@ sudo tee -a /etc/smartd.conf >/dev/null <<'EOF'
 /dev/disk/by-id/nvme-WD_BLACK_SN7100_4TB_25384G805782 -a -o on -S on -s (S/../.././02|L/../../6/03) -m root -M exec /usr/share/smartmontools/smartd-runner
 /dev/disk/by-id/ata-HGST_HUS726040ALE614_K3HA791L -a -n standby,q -W 4,45,55 -m root -M exec /usr/share/smartmontools/smartd-runner
 /dev/disk/by-id/ata-SSD2SC480G1CS1754D117-533_PNY45150000934861420 -a -o on -S on -s (S/../.././02|L/../../6/03) -m root -M exec /usr/share/smartmontools/smartd-runner
+/dev/disk/by-id/ata-PNY_CS900_4TB_SSD_PNY2508250221010004A -a -o on -S on -s (S/../.././02|L/../../6/03) -m root -M exec /usr/share/smartmontools/smartd-runner
 EOF
 sudo systemctl restart smartd
 sudo smartctl -H /dev/nvme0n1
@@ -499,25 +557,25 @@ After a battery swap, charge on wall AC for 4–12 hours, run the front-panel se
 
 ## Samba as it is now
 
-`smbd` and `nmbd` are running. The only share is `[homes]`. `[raid]` and `[scratch]` pointed at `/mnt/raid`, which is not mounted, and both shares are removed. A rebuild should not recreate them. Shares for `/tank/tools`, `/tank/cloud`, and `/tank/media/optical` are not configured.
+`smbd` and `nmbd` are running. `./bigdata/deploy-bigdata.py` installs [smb.conf](smb.conf). The shares are `scratch` (`/mnt/scratch`), `spinner` (`/mnt/spinner`), `boot` (`/`), and `tank` (`/tank`), for user `willipe`. There is no `[homes]` share. `[raid]` pointed at `/mnt/raid` and stays removed. Samba also advertises `IPC$`. That entry is the protocol pipe, not a disk.
 
 ## Laptop backups
 
-Running. `rest-server` listens on port 8000 with `--append-only` and `--private-repos`. Repos: `rest:http://BIGDATA.local:8000/willipe/` and `rest:http://BIGDATA.local:8000/jen/`. Jen's macOS short name is `jenniferwilliams2`. The Restic account stays `jen`. Backrest plans are `pwmac-home` on Pete's Mac and `home` on Jen's. Both plans are keep-all. They do not run `restic forget`. A weekly timer, `restic-prune.timer`, runs `forget --prune` on the ZFS paths. Retention there is 24 hourly, 14 daily, 8 weekly, and 12 monthly. `restic-snapshot-age.timer` runs once a day and mails `root` only when a repo has no snapshot or the newest one is older than 48 hours. Exim delivers that mail to `willipe`. Each Mac backs up `/Users/<short name>` hourly, with Full Disk Access on `/usr/local/bin/backrest`, `--exclude-cloud-files`, and excludes for caches, trash, `node_modules`, `.venv`, Docker disk images, cloud-storage folders, and a few unreadable system paths. A pre-backup hook writes `~/Applications_list.txt`, and on Pete's Mac also `~/brew_leaves.txt`. Passphrases stay on the printed sheet at the apartment. Restore steps are in `MAC_RESTORE.md`. Operator notes are in `vault/BACKUPS.md`.
+Running. `rest-server` listens on port 8000 with `--append-only` and `--private-repos`. Repos: `rest:http://BIGDATA.local:8000/willipe/` and `rest:http://BIGDATA.local:8000/jen/`. Jen's macOS short name is `jenniferwilliams2`. The Restic account stays `jen`. Backrest plans are `pwmac-home` on Pete's Mac and `home` on Jen's. Both plans are keep-all. They do not run `restic forget`. A weekly timer, `restic-prune.timer`, runs `forget --prune` on the ZFS paths. Retention there is 24 hourly, 14 daily, 8 weekly, and 12 monthly. `restic-snapshot-age.timer` runs once a day and mails `root` only when a repo has no snapshot or the newest one is older than 48 hours. Exim delivers that mail to `willipe`. On BIGDATA, `status` prints disk use and the latest snapshot in each repository. Each Mac backs up `/Users/<short name>` hourly, with Full Disk Access on `/usr/local/bin/backrest`, `--exclude-cloud-files`, and excludes for caches, trash, `node_modules`, `.venv`, Docker disk images, cloud-storage folders, and a few unreadable system paths. A pre-backup hook writes `~/Applications_list.txt`, and on Pete's Mac also `~/brew_leaves.txt`. Passphrases stay on the printed sheet at the apartment. Restore steps are in `MAC_RESTORE.md`. Operator notes are in `vault/BACKUPS.md`.
 
 ## Not built
 
 The decisions below are settled. The unit files, `docker-compose.yml`, SMB exports for the cloud and optical datasets, and helper scripts are not.
 
-**Cloud pulls.** `icloudpd` in Docker, one container per Apple Account, originals only, and a local file is kept when iCloud deletes it. Apple expires the auth cookie about every 30–60 days. `rclone` one-way into `tank/cloud/drives/<service>` for Dropbox and OneDrive. `mbsync` into `tank/cloud/email/<account>` as Maildir. Google Drive is not part of that one-way sync.
+**Cloud pulls.** `icloudpd` in Docker, one container per Apple Account, originals only, and a local file is kept when iCloud deletes it. Apple expires the auth cookie about every 30–60 days. `mbsync` into `tank/cloud/email/<account>` as Maildir. There is no Dropbox pull and no Fullbor OneDrive pull. `tank/cloud/drives` stays unused. Google Drive is not part of that one-way sync.
 
-**Google Drive document master.** Accounts: `peter@ditchnavigation.com` and `pwilliams2048@gmail.com`. Scope is My Drive, plus Other computers on the gmail account. Shared drives stay out until My Drive is clean. Sources, read-only until the master exists: `rclone` from those two accounts, the Mac folders `~/Library/CloudStorage/GoogleDrive-peter@ditchnavigation.com` and `~/Library/CloudStorage/GoogleDrive-pwilliams2048@gmail.com`, and `tank/archive` where a relative path matches. Pause Drive for Desktop during inventory and during each upload. Do not hash `Video Projects`, `iTunes Media`, or `movies` into the master.
+**Google Drive copy of tank.** Account: `pwilliams2048@gmail.com`. Scope is My Drive, plus Other computers on that account. Shared drives stay out until My Drive is clean. `peter@ditchnavigation.com` is out. The end state is every file in that set stored both on Google Drive and on BIGDATA, and kept in sync. The set includes `Video Projects`, `iTunes Media`, `Jen Files`, and `movies`. Documents go first. Media follows after inventory. On 19 Dec 2026 `rclone about` reported 19.206 TiB free on that Drive. `movies` and `iTunes` stay on tank unless tank needs the space, in which case they can live on scratch. `bird` can be deleted and stays out of the Drive set. Sources, read-only until the master exists: `rclone` from that account, `tank/archive`, and `/mnt/scratch/movies` until that tree is copied to `/tank/archive/movies`. The Mac Drive for Desktop folders under `~/Library/CloudStorage` are not sources.
 
-A file is a stub when the Mac copy is dataless or not resident, the size is 0, or one copy is shorter than another copy of the same relative path. Drive's upload-complete status is not an input. Inventory goes to `tank/archive/gdrive-master/_inventory/` with no copies and no deletes. The master is the largest complete copy of each path, under `tank/archive/gdrive-master/<account>/`. Upload with `rclone copy` one directory at a time, then `rclone check`. A mismatch stops that account. `rclone sync` and `rclone bisync` are not the tools for this dataset. Two-way copy starts only after the account matches the master, and a shorter cloud object is not downloaded over the master file.
+A file is a stub when the size is 0, or one copy is shorter than another copy of the same relative path. Drive's upload-complete status is not an input. Inventory goes to `tank/archive/gdrive-master/_inventory/` with no copies and no deletes. The master is the largest complete copy of each path, under `tank/archive/gdrive-master/<account>/`. Upload with `rclone copy` one directory at a time, then `rclone check`. A mismatch stops that directory. `rclone sync` and `rclone bisync` are not the tools for the first assembly. Two-way copy starts only after Drive and the local tree match the master, and a shorter cloud object is not downloaded over the local file. For `movies` and `iTunes`, the local tree is tank, or scratch if tank needed the space.
 
 **Optical.** `/dev/sr0` is the Pioneer. `ddrescue`, `abcde`, `flac`, and `HandBrakeCLI` are installed. `makemkvcon` and `rip-disc.sh` are not. `tank/media/optical` is empty.
 
-**Cold copy.** The 3.6 TB USB SSD is still on `prusa`. It is not a ZFS backup of `tank`. Time Machine on `prusa` is still configured. The Mac backups that run are the Restic repos above. See `../archive/TIME_MACHINE.md`.
+**Cold copy.** The former Prusa Time Machine SSD, PNY CS900 4TB serial `PNY2508250221010004A`, is now scratch in this tower. The Time Machine volume on that disk was wiped. Spinner is the HGST, mounted at `/mnt/spinner`, and stays quiet unless a task needs the extra space. Neither disk is a ZFS backup of `tank`. The Mac backups that run are the Restic repos above. See `../archive/TIME_MACHINE.md`.
 
 ## Checks
 

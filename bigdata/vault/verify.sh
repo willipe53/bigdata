@@ -78,11 +78,24 @@ else
   bad "smbd is not active"
 fi
 
-if testparm -s 2>/dev/null | grep -q '/mnt/raid'; then
+parm=$(testparm -s 2>/dev/null || true)
+if printf '%s\n' "$parm" | grep -q '/mnt/raid'; then
   bad "Samba still exports /mnt/raid"
 else
   ok "Samba does not export /mnt/raid"
 fi
+if printf '%s\n' "$parm" | grep -q '^\[homes\]'; then
+  bad "Samba still exports homes"
+else
+  ok "Samba does not export homes"
+fi
+for share in scratch spinner boot tank; do
+  if printf '%s\n' "$parm" | grep -q "^\[$share\]"; then
+    ok "samba share $share"
+  else
+    bad "samba share $share is missing"
+  fi
+done
 
 if [ "$fail" -ne 0 ]; then
   exit 1

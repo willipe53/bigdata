@@ -2,7 +2,7 @@
 
 `BIGDATA` holds the ZFS mirror `tank` and the two Mac Restic repositories. This file is the operator note for that backup path. Rebuild steps and disk identity are in [`BIGDATA.md`](../BIGDATA.md). Restoring a Mac is [`MAC_RESTORE.md`](../MAC_RESTORE.md).
 
-Cloud pulls, the Google Drive document master, the UPS battery, and moving the `prusa` disk are not part of this setup.
+Cloud pulls, the Google Drive document master, and the UPS battery are not part of this setup.
 
 ## Repositories
 
@@ -29,13 +29,15 @@ Before each snapshot, `~/bin/backup-prehook.sh` writes `~/Applications_list.txt`
 
 ## Checks
 
+On BIGDATA, `status` prints disk use and the latest snapshot in each Mac repository. It runs `/home/willipe/usage.py --status`. The restic password files for that command are in `~/.config/restic/`.
+
 On BIGDATA, as root:
 
 ```bash
 sudo /path/to/vault/verify.sh
 ```
 
-The script checks that `tank` is healthy and under 80% full, that the 100G reservation is present, that `rest-server` is active and refuses `forget` over HTTP, that each repository's newest snapshot is under 24 hours old, and that Samba is active and does not export `/mnt/raid`.
+The script checks that `tank` is healthy and under 80% full, that the 100G reservation is present, that `rest-server` is active and refuses `forget` over HTTP, that each repository's newest snapshot is under 24 hours old, and that Samba is active, does not export `/mnt/raid` or `[homes]`, and exports `scratch`, `spinner`, `boot`, and `tank`.
 
 A 5% data read is separate:
 
@@ -46,4 +48,4 @@ sudo RESTIC_PASSWORD_FILE=/root/restic-pass-jen restic -r /tank/backups/jen chec
 
 ## Samba
 
-The only Samba share is `[homes]`. `[raid]` and `[scratch]` pointed at `/mnt/raid` and are removed. `/tank/tools` is not exported. Copy the Mac `restic` binaries with `scp`.
+The Samba shares are `scratch` (`/mnt/scratch`), `spinner` (`/mnt/spinner`), `boot` (`/`), and `tank` (`/tank`). There is no `[homes]` share. `/tank/tools` is on the `tank` share. Copy the Mac `restic` binaries with `scp`.

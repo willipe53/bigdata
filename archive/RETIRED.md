@@ -4,7 +4,7 @@ The OLED control board and the Time Machine share are not the live path. The liv
 
 ## Time Machine share
 
-The share ran on `prusa` from the USB disk labeled `backups`. `prusa/deploy.py` no longer installs it. How the share worked is [TIME_MACHINE.md](TIME_MACHINE.md).
+The share ran on `prusa` from the USB disk labeled `backups`. `prusa/deploy.py` no longer installs it. How the share worked is [TIME_MACHINE.md](TIME_MACHINE.md). That SSD now lives in BIGDATA as scratch.
 
 Files from that setup, in this directory:
 

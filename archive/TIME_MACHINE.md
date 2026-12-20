@@ -12,7 +12,7 @@ The Ovechkin PDF in this directory is historical. Fruit settings in [`smb.conf`]
 | Share | `backups` |
 | User | `keeper` (Samba password; set on first deploy, not the Unix login) |
 | Share path | `/mnt/backups/backups` |
-| Disk | USB SSD labeled `backups`, mounted at `/mnt/backups` (about 3.6 TB) |
+| Disk | USB SSD labeled `backups`, mounted at `/mnt/backups` (about 3.6 TB). That SSD now lives in BIGDATA as scratch. |
 | Advertised cap | `fruit:time machine max size = 3T` |
 
 On the Mac: **System Settings → General → Time Machine**, connect to the server, pick the `backups` share, user `keeper`.
